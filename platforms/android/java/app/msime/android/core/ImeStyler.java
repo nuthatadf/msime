@@ -470,7 +470,7 @@ final class ImeStyler {
             ViewPolicy.setBackgroundColor(s.keyboardRoot, rootColor);
         }
         s.imeFrame.applyNavigationBar(floating ? Color.TRANSPARENT : color(s.skin.background()), s.skin.dark());
-        if (s.keyboardSurface != null) applySkinBackground(s.keyboardSurface);
+        if (s.keyboardSurface != null) applySkinBackground(s.keyboardSurface, s.skin, true);
         CandidateCanvasAssets canvas = s.candidateAppearance.canvas();
         boolean canvasActive = canvas != null && ViewPolicy.isVisible(s.candidateViewport);
         s.imeFrame.setKeysCovered(canvas != null && ViewPolicy.isVisible(s.expandedCandidateScroll));
@@ -575,15 +575,18 @@ final class ImeStyler {
         s.imeFrame.applyOneHanded();
     }
 
+    /** 面板的皮肤底：底色、渐变和纹样，不画照片（见 {@link KeyboardSkinBackgroundDrawable#KeyboardSkinBackgroundDrawable(KeyboardSkin, float, boolean)}）。照片只画在键盘表面上。 */
     void applySkinBackground(View node) { applySkinBackground(node, s.skin); }
 
-    void applySkinBackground(View node, KeyboardSkin target) {
+    void applySkinBackground(View node, KeyboardSkin target) { applySkinBackground(node, target, false); }
+
+    void applySkinBackground(View node, KeyboardSkin target, boolean drawsPhoto) {
         target = themed(target);
         float density = DimensionPolicy.density(s);
         // 同一个皮肤对象画出的底图完全一样；已经是它就不再换新的，免得每按一个键都让整块键盘底图重画（照片皮肤还要重新上传位图）。
         if (node.getBackground() instanceof KeyboardSkinBackgroundDrawable current
-                && current.draws(target, density)) return;
-        ViewPolicy.setBackground(node, new KeyboardSkinBackgroundDrawable(target, density));
+                && current.draws(target, density, drawsPhoto)) return;
+        ViewPolicy.setBackground(node, new KeyboardSkinBackgroundDrawable(target, density, drawsPhoto));
     }
 
     /** 浮动面板的圆角轮廓；阴影与裁剪都按它来。 */

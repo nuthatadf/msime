@@ -596,6 +596,17 @@ public final class ToolbarEdgesDeviceSmoke extends Instrumentation {
                     && frame.getColor().getDefaultColor() == android.graphics.Color.parseColor(
                         (String) restyled.getClass().getMethod("background").invoke(restyled)),
                 "clipboard more menu frame is not restyled by the skin pass");
+            // 皮肤照片只画在键盘表面（键区、上方横条、底部留白）；面板按自己的大小裁切照片会和横条里露出的部分对不上，所以只画底色。
+            Class<?> backdrop = type.getClassLoader().loadClass("app.msime.android.KeyboardSkinBackgroundDrawable");
+            Method drawsPhoto = method(backdrop, "drawsPhoto");
+            Object surfaceBackdrop = ((View) field(type, "keyboardSurface").get(service)).getBackground();
+            check(backdrop.isInstance(surfaceBackdrop) && (Boolean) drawsPhoto.invoke(surfaceBackdrop),
+                "keyboard surface backdrop does not draw the skin photo");
+            for (String panel : new String[] {"clipboardSurface", "clipboardPanel"}) {
+                Object panelBackdrop = ((View) field(type, panel).get(service)).getBackground();
+                check(backdrop.isInstance(panelBackdrop) && !(Boolean) drawsPhoto.invoke(panelBackdrop),
+                    panel + " backdrop draws the skin photo");
+            }
             View clear = descendant((ViewGroup) menu, view -> describedAs(view, "清空剪贴板历史"));
             check(clear.performClick() && pending.getBoolean(panels) && !open.getBoolean(panels),
                 "clipboard more menu clear did not close the menu and ask for confirmation");

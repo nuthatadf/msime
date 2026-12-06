@@ -35,6 +35,7 @@ public final class KeyboardSkinBackgroundDrawable extends Drawable {
     private final Bitmap photo;
     private final double photoShade;
     private final double photoPosition;
+    private final boolean drawsPhoto;
     private boolean photoBoundsValid;
     private boolean wavePathValid;
     private int alpha = 255;
@@ -49,8 +50,18 @@ public final class KeyboardSkinBackgroundDrawable extends Drawable {
     private static WeakReference<DecodedPhoto> photoCache = new WeakReference<>(null);
 
     public KeyboardSkinBackgroundDrawable(KeyboardSkin skin, float density) {
+        this(skin, density, true);
+    }
+
+    /**
+     * `drawsPhoto` 为 false 时不画皮肤的照片和照片上的压暗，只画底色（含渐变）和纹样。
+     *
+     * <p>键盘上方的面板（剪贴板、皮肤、常用语等）用这一种：照片按每块底图自己的大小居中裁切，面板和键盘表面大小不同，同一张照片在面板里的缩放和位置对不上键盘上方横条和底部留白里露出的那部分。照片只留在键盘表面上。
+     */
+    public KeyboardSkinBackgroundDrawable(KeyboardSkin skin, float density, boolean drawsPhoto) {
         this.skin = skin;
         this.density = density;
+        this.drawsPhoto = drawsPhoto;
         patternId = skin.pattern();
         backgroundStart = Color.parseColor(skin.background());
         backgroundEnd = skin.gradientEnd() == null ? null : Color.parseColor(skin.gradientEnd());
@@ -61,7 +72,7 @@ public final class KeyboardSkinBackgroundDrawable extends Drawable {
         patternAlpha = Color.alpha(patternColor);
         pattern.setColor(patternColor);
         pattern.setStyle(Paint.Style.FILL);
-        decodedPhoto = decodedPhoto(skin.photo());
+        decodedPhoto = drawsPhoto ? decodedPhoto(skin.photo()) : null;
         photo = decodedPhoto == null ? null : decodedPhoto.bitmap();
         photoShade = skin.photoShade();
         photoPosition = skin.photoPosition();
@@ -100,7 +111,15 @@ public final class KeyboardSkinBackgroundDrawable extends Drawable {
 
     /** 这块底图是否正是按 `target` 和 `targetDensity` 画的；`KeyboardSkin` 不可变，同一个对象画出来就完全相同。 */
     public boolean draws(KeyboardSkin target, float targetDensity) {
-        return skin == target && density == targetDensity;
+        return draws(target, targetDensity, true);
+    }
+
+    /** 构造时是否要画照片；面板的底图为 false。 */
+    public boolean drawsPhoto() { return drawsPhoto; }
+
+    /** 同上，并且画不画照片也一样。 */
+    public boolean draws(KeyboardSkin target, float targetDensity, boolean targetDrawsPhoto) {
+        return skin == target && density == targetDensity && drawsPhoto == targetDrawsPhoto;
     }
 
     @Override public void draw(Canvas canvas) {
