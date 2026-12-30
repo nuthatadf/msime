@@ -132,7 +132,7 @@ public final class SymbolPanelLayoutDeviceSmoke extends Instrumentation {
         assertEmptyCommon(panel);
     }
 
-    /** 面板高度变化时网格按可见区域均分整数行，矮面板仍保留 40 dp 格高。 */
+    /** 面板高度变化时网格按可见区域均分整数行，矮面板仍保留 40 dp 格高，只放得下一行时不超过 52 dp。 */
     private static void checkSymbolRows(View panel) {
         typeReset(panel, List.of("，", "。", "？", "！", "、", "；", "：", "…"));
         int minimumHeight = dp(panel, 40);
@@ -147,6 +147,13 @@ public final class SymbolPanelLayoutDeviceSmoke extends Instrumentation {
         first = firstButton((ViewGroup) scroll.getChildAt(0));
         if (first == null || first.getHeight() != minimumHeight)
             throw new AssertionError("矮符号面板没有退回 40 dp 格高：" + (first == null ? "none" : first.getHeight()));
+        layout(panel, 1000, dp(panel, 175));
+        first = firstButton((ViewGroup) scroll.getChildAt(0));
+        int oneRow = scroll.getHeight();
+        if (oneRow < dp(panel, 59) || oneRow >= dp(panel, 92))
+            throw new AssertionError("单行面板的可见高度不在只放得下一行、未封顶会超过 52 dp 的范围：" + oneRow);
+        if (first == null || first.getHeight() < minimumHeight || first.getHeight() > dp(panel, 52))
+            throw new AssertionError("只放得下一行时格高超过 52 dp 上限：" + (first == null ? "none" : first.getHeight()));
         layout(panel, 1000, dp(panel, 260));
         first = firstButton((ViewGroup) scroll.getChildAt(0));
         if (first == null || first.getHeight() != tallHeight)

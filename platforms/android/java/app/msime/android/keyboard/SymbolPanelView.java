@@ -24,6 +24,8 @@ import java.util.List;
 /** 分类符号面板：全宽网格上下滚动，底栏分类左右滚动，顶部整行返回、右下删除。目录分类从 Engine 分页读，滚到底再读下一页。 */
 public final class SymbolPanelView extends LinearLayout {
     private static final int GRID_CELL_HEIGHT_DP = 40;
+    /** 均分可见高度时的最大格高，与默认字母键行高相同（KeyboardGeometry.KEY_ROW_HEIGHT_DP）。 */
+    private static final int GRID_CELL_MAX_HEIGHT_DP = KeyboardGeometry.KEY_ROW_HEIGHT_DP;
     private static final int GRID_CELL_MARGIN_DP = 3;
     private static final Object GRID_CELL_TAG = new Object();
 
@@ -460,9 +462,10 @@ public final class SymbolPanelView extends LinearLayout {
             if (this == gridScroll && !showingRadicals()) {
                 int margin = DimensionPolicy.pixels(getContext(), GRID_CELL_MARGIN_DP);
                 int minimum = DimensionPolicy.pixels(getContext(), GRID_CELL_HEIGHT_DP);
+                int maximum = DimensionPolicy.pixels(getContext(), GRID_CELL_MAX_HEIGHT_DP);
                 int visibleHeight = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
                     ? 0 : MeasureSpec.getSize(heightMeasureSpec);
-                int nextHeight = SymbolGridRowPolicy.cellHeight(visibleHeight, minimum, margin);
+                int nextHeight = SymbolGridRowPolicy.cellHeight(visibleHeight, minimum, maximum, margin);
                 if (nextHeight != gridCellHeightPx) {
                     gridCellHeightPx = nextHeight;
                     updateGridCellHeights();
